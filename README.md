@@ -6,8 +6,11 @@ Cada entrega fica em uma pasta própria dentro de `atividades/`, facilitando a i
 
 ## Estrutura do repositório
 
+A atividade final (Motor de Descontos e Limite de Gastos) está em [`atividade-final/`](atividade-final/), com instruções e respostas no [README da pasta](atividade-final/README.md).
+
 ```text
 .
+├── atividade-final/
 ├── atividades/
 │   └── atividade_01/
 │       ├── exercicios/
