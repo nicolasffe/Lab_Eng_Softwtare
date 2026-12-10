@@ -21,12 +21,12 @@ atividade-final/
 ```bash
 cd atividade-final
 pip install -r requirements.txt
-docker compose up -d     # sobe o PostgreSQL na porta 5432
+docker compose up -d     # sobe o PostgreSQL na porta 5433
 python -m pytest
 ```
 
 Sem o banco no ar, os testes de `test_repository.py` são pulados e os do ledger rodam normalmente (usam o repositório em memória).
-Para usar outro banco, defina `DATABASE_URL` (padrão: `postgresql://ledger:ledger@localhost:5432/ledger`).
+Para usar outro banco, defina `DATABASE_URL` (padrão: `postgresql://ledger:ledger@localhost:5433/ledger`).
 
 Exemplo de uso:
 

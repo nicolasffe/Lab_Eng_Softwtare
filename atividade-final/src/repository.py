@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import date
 from decimal import Decimal
 
-DEFAULT_DATABASE_URL = "postgresql://ledger:ledger@localhost:5432/ledger"
+DEFAULT_DATABASE_URL = "postgresql://ledger:ledger@localhost:5433/ledger"
 
 
 def month_range(year, month):
