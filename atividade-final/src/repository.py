@@ -72,7 +72,7 @@ class PostgresEntryRepository(EntryRepository):
         import psycopg
 
         self.database_url = database_url or os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
-        self._conn = psycopg.connect(self.database_url, autocommit=True)
+        self._conn = psycopg.connect(self.database_url, autocommit=True, connect_timeout=5)
 
     def create_schema(self):
         self._conn.execute(
