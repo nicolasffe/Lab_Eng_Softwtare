@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from src.repository import InMemoryEntryRepository
 from src.strategies import NoDiscountStrategy
 
 DEFAULT_MONTHLY_LIMIT = Decimal("5000.00")
@@ -44,22 +45,19 @@ class Entry:
 
 
 class AccountLedger:
-    def __init__(self, monthly_limit=DEFAULT_MONTHLY_LIMIT, strategy=None):
+    def __init__(self, repository=None, monthly_limit=DEFAULT_MONTHLY_LIMIT, strategy=None):
         self.monthly_limit = to_money(monthly_limit)
         if self.monthly_limit <= 0:
             raise ValueError("O limite mensal precisa ser maior que zero")
 
+        self.repository = repository or InMemoryEntryRepository()
         self.strategy = strategy or NoDiscountStrategy()
-        self._entries = []
 
     def set_strategy(self, strategy):
         self.strategy = strategy
 
     def spent_in_month(self, year, month):
-        return sum(
-            (e.amount for e in self._entries if e.spent_on.year == year and e.spent_on.month == month),
-            Decimal("0.00"),
-        )
+        return self.repository.monthly_total(year, month)
 
     def available_in_month(self, year, month):
         return self.monthly_limit - self.spent_in_month(year, month)
@@ -76,5 +74,4 @@ class AccountLedger:
 
         # o limite olha o valor cheio; o cashback volta depois e não libera limite
         entry.cashback = self.strategy.calculate(entry.amount)
-        self._entries.append(entry)
-        return entry
+        return self.repository.add(entry)
