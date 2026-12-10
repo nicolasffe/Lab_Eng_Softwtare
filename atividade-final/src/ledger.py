@@ -33,9 +33,12 @@ class Entry:
     description: str
     spent_on: date = field(default_factory=date.today)
     cashback: Decimal = Decimal("0.00")
+    id: int | None = None
+    refunded: bool = False
 
     def __post_init__(self):
         self.amount = to_money(self.amount)
+        self.cashback = to_money(self.cashback)
         if self.amount <= 0:
             raise ValueError("O valor da transação precisa ser maior que zero")
 
