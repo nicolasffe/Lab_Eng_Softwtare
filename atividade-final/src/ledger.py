@@ -75,3 +75,17 @@ class AccountLedger:
         # o limite olha o valor cheio; o cashback volta depois e não libera limite
         entry.cashback = self.strategy.calculate(entry.amount)
         return self.repository.add(entry)
+
+    def refund(self, entry_id):
+        entry = self.repository.get(entry_id)
+        if entry is None:
+            raise LookupError(f"Lançamento {entry_id} não encontrado")
+        if entry.refunded:
+            raise ValueError(f"Lançamento {entry_id} já foi estornado")
+
+        self.repository.mark_refunded(entry_id)
+        entry.refunded = True
+        return entry
+
+    def entries_in_month(self, year, month):
+        return self.repository.list_month(year, month)
