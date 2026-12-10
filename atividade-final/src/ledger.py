@@ -1,0 +1,68 @@
+from dataclasses import dataclass, field
+from datetime import date
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+
+DEFAULT_MONTHLY_LIMIT = Decimal("5000.00")
+
+
+class MonthlyLimitExceeded(Exception):
+    pass
+
+
+def to_money(value):
+    # float vira string antes para não carregar lixo de ponto flutuante (ex: 0.1)
+    if isinstance(value, float):
+        value = str(value)
+
+    try:
+        amount = Decimal(value)
+    except (InvalidOperation, TypeError, ValueError):
+        raise ValueError(f"Valor inválido: {value!r}")
+
+    if not amount.is_finite():
+        raise ValueError(f"Valor inválido: {value!r}")
+
+    return amount.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+
+
+@dataclass
+class Entry:
+    amount: Decimal
+    description: str
+    spent_on: date = field(default_factory=date.today)
+
+    def __post_init__(self):
+        self.amount = to_money(self.amount)
+        if self.amount <= 0:
+            raise ValueError("O valor da transação precisa ser maior que zero")
+
+
+class AccountLedger:
+    def __init__(self, monthly_limit=DEFAULT_MONTHLY_LIMIT):
+        self.monthly_limit = to_money(monthly_limit)
+        if self.monthly_limit <= 0:
+            raise ValueError("O limite mensal precisa ser maior que zero")
+
+        self._entries = []
+
+    def spent_in_month(self, year, month):
+        return sum(
+            (e.amount for e in self._entries if e.spent_on.year == year and e.spent_on.month == month),
+            Decimal("0.00"),
+        )
+
+    def available_in_month(self, year, month):
+        return self.monthly_limit - self.spent_in_month(year, month)
+
+    def register(self, amount, description, when=None):
+        entry = Entry(amount, description, when or date.today())
+
+        available = self.available_in_month(entry.spent_on.year, entry.spent_on.month)
+        if entry.amount > available:
+            raise MonthlyLimitExceeded(
+                f"Despesa de R$ {entry.amount} ultrapassa o limite do mês "
+                f"(disponível: R$ {available})"
+            )
+
+        self._entries.append(entry)
+        return entry
