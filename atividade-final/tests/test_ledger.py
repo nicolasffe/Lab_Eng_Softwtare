@@ -4,6 +4,7 @@ from decimal import Decimal
 import pytest
 
 from src.ledger import AccountLedger, Entry, MonthlyLimitExceeded
+from src.strategies import NoDiscountStrategy, TieredCashbackStrategy
 
 DEZ = date(2026, 12, 10)
 
@@ -41,3 +42,39 @@ def test_despesa_que_passa_do_limite_e_recusada():
 
     # a despesa recusada não pode entrar no total
     assert ledger.spent_in_month(2026, 12) == Decimal("80.00")
+
+
+def test_sem_estrategia_usa_no_discount():
+    ledger = AccountLedger()
+
+    entry = ledger.register(800, "notebook", DEZ)
+
+    assert isinstance(ledger.strategy, NoDiscountStrategy)
+    assert entry.cashback == Decimal("0.00")
+
+
+@pytest.mark.parametrize(
+    "valor, cashback_esperado",
+    [
+        ("50.00", "0.00"),
+        ("250.00", "2.50"),
+        ("1000.00", "20.00"),
+    ],
+)
+def test_cashback_por_faixa(valor, cashback_esperado):
+    ledger = AccountLedger(strategy=TieredCashbackStrategy())
+
+    entry = ledger.register(valor, "compra", DEZ)
+
+    assert entry.cashback == Decimal(cashback_esperado)
+
+
+def test_troca_de_estrategia_vale_so_para_as_proximas_despesas():
+    ledger = AccountLedger(strategy=TieredCashbackStrategy())
+    primeira = ledger.register(1000, "tv", DEZ)
+
+    ledger.set_strategy(NoDiscountStrategy())
+    segunda = ledger.register(1000, "sofá", DEZ)
+
+    assert primeira.cashback == Decimal("20.00")
+    assert segunda.cashback == Decimal("0.00")
