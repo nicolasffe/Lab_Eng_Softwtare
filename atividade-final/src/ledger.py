@@ -2,6 +2,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 
+from src.strategies import NoDiscountStrategy
+
 DEFAULT_MONTHLY_LIMIT = Decimal("5000.00")
 
 
@@ -30,6 +32,7 @@ class Entry:
     amount: Decimal
     description: str
     spent_on: date = field(default_factory=date.today)
+    cashback: Decimal = Decimal("0.00")
 
     def __post_init__(self):
         self.amount = to_money(self.amount)
@@ -38,12 +41,16 @@ class Entry:
 
 
 class AccountLedger:
-    def __init__(self, monthly_limit=DEFAULT_MONTHLY_LIMIT):
+    def __init__(self, monthly_limit=DEFAULT_MONTHLY_LIMIT, strategy=None):
         self.monthly_limit = to_money(monthly_limit)
         if self.monthly_limit <= 0:
             raise ValueError("O limite mensal precisa ser maior que zero")
 
+        self.strategy = strategy or NoDiscountStrategy()
         self._entries = []
+
+    def set_strategy(self, strategy):
+        self.strategy = strategy
 
     def spent_in_month(self, year, month):
         return sum(
@@ -64,5 +71,7 @@ class AccountLedger:
                 f"(disponível: R$ {available})"
             )
 
+        # o limite olha o valor cheio; o cashback volta depois e não libera limite
+        entry.cashback = self.strategy.calculate(entry.amount)
         self._entries.append(entry)
         return entry
